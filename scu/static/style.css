@@ -307,3 +307,58 @@ body {
     background-color: #fffbe6;
     outline: 2px solid var(--secondary-color);
 }
+
+/* Media Queries per la responsività */
+@media (max-width: 768px) {
+    /* Header e Navigazione */
+    .navbar {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 15px 20px;
+    }
+
+    .navbar h1 {
+        margin-bottom: 10px;
+        font-size: 1.2rem;
+    }
+
+    .nav-button {
+        width: 100%;
+        margin: 5px 0;
+        text-align: center;
+    }
+
+    /* Sezione principale */
+    .content {
+        padding: 10px;
+        margin: 10px auto;
+    }
+
+    .auth-section, .manage-section {
+        padding: 20px;
+    }
+
+    /* Tabelle */
+    #don-table, .user-table, .manage-table {
+        overflow-x: auto;
+        display: block;
+        white-space: nowrap;
+    }
+
+    #don-table thead, #don-table tbody, #don-table tr, #don-table th, #don-table td {
+        display: block;
+    }
+
+    #don-table thead {
+        border-bottom: 2px solid var(--primary-color);
+    }
+    
+    #don-table th, #don-table td {
+        border: none;
+        padding: 10px;
+    }
+
+    #don-table th:first-child, #don-table td:first-child {
+        border-top: 1px solid var(--border-color);
+    }
+}
