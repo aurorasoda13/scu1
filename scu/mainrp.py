@@ -126,7 +126,12 @@ try:
                     # Modifica la query per usare le variabili di data e ora locali
                     sql_update_exit = "UPDATE registro SET orauscita=%s, datauscita=%s WHERE id=%s"
                     cursor.execute(sql_update_exit, (current_time_str, current_date_str, last_record[0]))
-                else:
+                    flag = 0
+                    if current_date_str != last_record[1].strftime('%Y-%m-%d'):
+                        sql_update_exit = "UPDATE registro SET datauscita='NULL', orauscita= 'NULL' WHERE id=%s"
+                        cursor.execute(sql_update_exit, (last_record[0]))
+                        flag=1
+                elif flag == 1:
                     # L'utente sta entrando (non c'è un record o l'ultimo ha già un'uscita)
                     print("Registrazione entrata...")
                     action_message = "Benvenut*"
