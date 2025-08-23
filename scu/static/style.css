@@ -308,6 +308,26 @@ body {
     outline: 2px solid var(--secondary-color);
 }
 
+/* Stili per il logo nella barra di navigazione */
+.navbar-center a {
+    display: flex;
+    align-items: center;
+    text-decoration: none;
+    color: white; /* Per coerenza con il colore del testo nella navbar */
+}
+
+.header-logo {
+    height: 40px; /* Imposta l'altezza desiderata per il logo */
+    width: auto;
+    margin-right: 15px; /* Spazio tra il logo e il testo */
+}
+
+.navbar-center h1 {
+    margin: 0;
+    font-size: 1.8em; /* Adatta la dimensione del testo del titolo */
+    font-weight: 500;
+}
+
 /* Media Queries per la responsività */
 @media (max-width: 768px) {
     /* Header e Navigazione */
@@ -327,6 +347,19 @@ body {
         margin: 5px 0;
         text-align: center;
     }
+    
+    .navbar-center {
+        width: 100%;
+        justify-content: center;
+    }
+    .navbar-center a {
+        flex-direction: column;
+        text-align: center;
+    }
+    .header-logo {
+        margin-right: 0;
+        margin-bottom: 10px;
+    }
 
     /* Sezione principale */
     .content {
@@ -338,27 +371,27 @@ body {
         padding: 20px;
     }
 
+    /* Form */
+    .auth-form {
+        max-width: 100%;
+    }
+
     /* Tabelle */
     #don-table, .user-table, .manage-table {
+        display: block;
+        width: 100%;
         overflow-x: auto;
-        display: block;
-        white-space: nowrap;
     }
 
-    #don-table thead, #don-table tbody, #don-table tr, #don-table th, #don-table td {
-        display: block;
+    #don-table thead, .user-table thead, .manage-table thead {
+        display: table-header-group;
     }
 
-    #don-table thead {
-        border-bottom: 2px solid var(--primary-color);
+    #don-table tr, .user-table tr, .manage-table tr {
+        display: table-row;
     }
     
-    #don-table th, #don-table td {
-        border: none;
-        padding: 10px;
-    }
-
-    #don-table th:first-child, #don-table td:first-child {
-        border-top: 1px solid var(--border-color);
+    #don-table td, #don-table th, .user-table td, .user-table th, .manage-table td, .manage-table th {
+        white-space: nowrap;
     }
 }
