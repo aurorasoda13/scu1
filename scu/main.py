@@ -33,65 +33,113 @@ def accedi():
         nome = request.form.get('nomeutente')
         psw = request.form.get('psw')
 
+
         try:
             with connection.cursor() as cursor:
-                # Modifiche per utilizzare la nuova query
                 cursor.execute("SELECT nome, id FROM utente WHERE nomeutente = %s AND password=%s", (nome, psw,))
                 result = cursor.fetchone()
-                totale_ore = 0 
-                
-                if result and result[0] != "Don Alessandro":  #non modificare il nome dell'utente Don Alessandro
+                if result:
                     session["utente"] = nome
-                    cursor.execute("select * from registro where idutente = %s", (result[1],))
-                    registro = cursor.fetchall()
-                    
-                    for r in registro:
-                        ora_entrata = r[1]
-                        data_entrata = r[2]
-                        ora_uscita = r[3]
-                        data_uscita = r[4]
-                        if ora_entrata and ora_uscita and data_entrata and data_uscita:
-                            entrata = datetime.combine(data_entrata, ora_entrata)
-                            uscita = datetime.combine(data_uscita, ora_uscita)
-                            diff = uscita - entrata
-                            totale_ore += diff.total_seconds() / 3600
-                    ore = int(totale_ore)
-                    minuti = int(round((totale_ore - ore) * 60))
-                    totale_ore = f"{ore}h {minuti}min"
-                    return render_template("principale.html", nome=nome, registro=registro, totale_ore=totale_ore)
-                
-                elif result and result[0] == "Don Alessandro": #non modificare il nome dell'utente Don Alessandro
-                    session["utente"] = nome
-                    
-                    # Recupera tutti i dati iniziali per Don
-                    cursor.execute("select nome, cognome, registro.* from registro inner join utente on registro.idutente = utente.id order by registro.id desc")
-                    registro = cursor.fetchall()
-                    
-                    # Recupera nomi, cognomi e date uniche per i dropdown
-                    cursor.execute("SELECT DISTINCT nome FROM utente ORDER BY nome")
-                    nomi_unici = [row[0] for row in cursor.fetchall()]
-                    
-                    cursor.execute("SELECT DISTINCT cognome FROM utente ORDER BY cognome")
-                    cognomi_unici = [row[0] for row in cursor.fetchall()]
-                    
-                    cursor.execute("SELECT DISTINCT dataentrata FROM registro ORDER BY dataentrata DESC")
-                    date_uniche = [row[0] for row in cursor.fetchall()]
-
-                    return render_template("principale.html", 
-                                            nome=nome, 
-                                            registro=registro, 
-                                            nomi_unici=nomi_unici,
-                                            cognomi_unici=cognomi_unici,
-                                            date_uniche=date_uniche)
-                
-                return render_template("index.html", errore="Credenziali errate")
-
+                    session["id_utente"] = result[1]
+                    if id == "OLP":
+                        session["tipo_utente"] = "Don Alessandro"
+                    return redirect('/principale')
+                else:
+                    return render_template("index.html", errore="Credenziali errate")
         except Exception as e:
             print(f"Errore durante l'accesso: {e}")
-            return render_template("index.html", errore="Si è verificato un errore")
+            return render_template("index.html", errore="Si è verificato un errore")        
 
-    else:
-        return render_template("index.html")
+
+@app.route('/principale', methods=['GET']) # Ho rimosso il 'POST' qui, se non è strettamente necessario per filtri specifici non basati su GET
+def principale():
+    # Verifica se l'utente è autenticato. Se no, reindirizza alla pagina di login.
+    if "utente" not in session:
+        return redirect('/')
+
+    # Inizializza una lista vuota per i giorni del registro
+    giorni = []
+    totale_ore_lavorate = 0 # Inizializza per il calcolo delle ore totali
+
+    try:
+        with connection.cursor() as cursor:
+            tipo_utente = session.get("tipo_utente")
+            
+            # --- Logica per utente "Don Alessandro" ---
+            if tipo_utente == "Don Alessandro": # Verifica se l'utente è "Don Alessandro"
+                session["utente"] = "Don Alessandro" # Assicurati che il nome sia sempre corretto nella sessione
+                
+                # Recupera tutti i dati iniziali per "Don Alessandro"
+                # Usa un JOIN tra registro e utente per ottenere nome e cognome
+                query_don = "SELECT utente.nome, utente.cognome, registro.id, registro.oraentrata, registro.dataentrata, registro.orauscita, registro.datauscita FROM registro INNER JOIN utente ON registro.idutente = utente.id ORDER BY registro.dataentrata DESC, registro.oraentrata DESC"
+                cursor.execute(query_don)
+                registro_don = cursor.fetchall()
+
+                # Recupera nomi, cognomi e date uniche per i dropdown per il filtro
+                cursor.execute("SELECT DISTINCT nome FROM utente ORDER BY nome")
+                nomi_unici = [row[0] for row in cursor.fetchall()]
+                
+                cursor.execute("SELECT DISTINCT cognome FROM utente ORDER BY cognome")
+                cognomi_unici = [row[0] for row in cursor.fetchall()]
+                
+                cursor.execute("SELECT DISTINCT dataentrata FROM registro ORDER BY dataentrata DESC")
+                date_uniche = [row[0] for row in cursor.fetchall()]
+
+                return render_template("principale.html", 
+                                       nome=session["utente"], # Usa il nome dalla sessione
+                                       registro=registro_don, 
+                                       nomi_unici=nomi_unici,
+                                       cognomi_unici=cognomi_unici,
+                                       date_uniche=date_uniche,
+                                       tipo_utente=tipo_utente) # Passa il tipo utente al template
+            
+            # --- Logica per altri utenti ---
+            else:
+                # Recupera il registro specifico per l'ID utente dalla sessione
+                query_utente = "SELECT id, oraentrata, dataentrata, orauscita, datauscita FROM registro WHERE idutente = %s ORDER BY dataentrata DESC, oraentrata DESC"
+                cursor.execute(query_utente, (session["id_utente"],))
+                registro_utente = cursor.fetchall()
+
+                # Calcola il totale delle ore per l'utente loggato
+                for r in registro_utente:
+                    # Assicurati che gli indici siano corretti in base alla SELECT
+                    # Gli indici del tuo frammento originale erano: r[1] ora_entrata, r[2] data_entrata, r[3] ora_uscita, r[4] data_uscita
+                    # La query sopra seleziona id, oraentrata, dataentrata, orauscita, datauscita
+                    # Quindi, gli indici saranno: 1 (ora_entrata), 2 (data_entrata), 3 (ora_uscita), 4 (data_uscita)
+                    ora_entrata = r[1]
+                    data_entrata = r[2]
+                    ora_uscita = r[3]
+                    data_uscita = r[4]
+
+                    if ora_entrata and ora_uscita and data_entrata and data_uscita:
+                        # Combina data e ora per creare oggetti datetime completi
+                        entrata = datetime.combine(data_entrata, ora_entrata)
+                        uscita = datetime.combine(data_uscita, ora_uscita)
+                        
+                        # Calcola la differenza e aggiungi al totale
+                        diff = uscita - entrata
+                        totale_ore_lavorate += diff.total_seconds() / 3600
+                
+                # Formatta il totale delle ore in un formato leggibile
+                ore = int(totale_ore_lavorate)
+                minuti = int(round((totale_ore_lavorate - ore) * 60))
+                totale_ore_formattato = f"{ore}h {minuti}min"
+                
+                return render_template("principale.html", 
+                                       nome=session["utente"], 
+                                       registro=registro_utente, 
+                                       totale_ore=totale_ore_formattato,
+                                       tipo_utente=tipo_utente) # Passa il tipo utente al template
+
+    except Exception as e:
+        print(f"Errore nella route /principale: {e}")
+        # In caso di errore, reindirizza alla home con un messaggio generico
+        return render_template("index.html", errore="Si è verificato un errore durante il caricamento della pagina principale.")
+
+    # Questo return è un fallback nel caso in cui la logica precedente non portasse a un redirect o render
+    # Potrebbe indicare un problema, quindi è meglio reindirizzare a un punto sicuro.
+    return redirect('/')
+
 
 @app.route('/filtra_registro', methods=['GET'])
 def filtra_registro():
