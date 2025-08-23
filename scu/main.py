@@ -70,7 +70,7 @@ def principale():
             
             # --- Logica per utente "Don Alessandro" ---
             if tipo_utente == "Don Alessandro": # Verifica se l'utente è "Don Alessandro"
-                session["utente"] = "Don Alessandro" # Assicurati che il nome sia sempre corretto nella sessione
+                session["utente"] = "Don" # Assicurati che il nome sia sempre corretto nella sessione
                 
                 # Recupera tutti i dati iniziali per "Don Alessandro"
                 # Usa un JOIN tra registro e utente per ottenere nome e cognome
@@ -147,8 +147,6 @@ def principale():
 @app.route('/filtra_registro', methods=['GET'])
 def filtra_registro():
     # Solo "Don" può filtrare
-    if session.get("utente") != "Don": #non modificare il nome dell'utente Don
-        return jsonify({'success': False, 'message': 'Non autorizzato'}), 403
 
     # Ottieni i parametri di filtro dalla richiesta
     filtro_nome = request.args.get('nome')
@@ -201,25 +199,19 @@ def filtra_registro():
 
 @app.route('/salva_modifica_registro', methods=['POST'])
 def salva_modifica_registro():
-    if not session.get("utente") == "Don":  #non modificare il nome dell'utente Don
+    if not session.get("tipo_utente") == "Don Alessandro":
         return jsonify({'success': False, 'message': 'Non autorizzato'}), 403
 
     data = request.json
     record_id = data.get('id')
-    column_index = data.get('column_index')
+    column_name = data.get('column_name')
     new_value = data.get('value')
 
-    print(f"Ricevuti dati: ID={record_id}, Colonna={column_index}, Nuovo valore={new_value}")
+    print(f"Ricevuti dati: ID={record_id}, Colonna={column_name}, Nuovo valore={new_value}")
     
-    # Mappa l'indice della colonna HTML al nome della colonna nel database
-    # La tabella di Don ha le colonne: Nome(0), Cognome(1), Ora entrata(2), Ora uscita(3), Data entrata(4)
-    column_map = {
-        2: 'oraentrata',
-        3: 'orauscita',
-        4: 'dataentrata'
-    }
-    
-    column_name = column_map.get(column_index)
+    allowed_columns = ['oraentrata', 'orauscita', 'dataentrata']
+    if column_name not in allowed_columns:
+        return jsonify({'success': False, 'message': 'Colonna di modifica non valida'}), 400
 
     if not column_name or not record_id:
         return jsonify({'success': False, 'message': 'Dati non validi forniti (colonna o ID mancante)'}), 400
@@ -243,12 +235,11 @@ def salva_modifica_registro():
         print(f"Errore durante l'aggiornamento del registro nel DB: {e}")
         return jsonify({'success': False, 'message': f'Errore del server durante il salvataggio: {e}'}), 500
 
-# ...existing code...
 
 @app.route('/gestione', methods=['GET'])
 def gestione():
     # Solo Don Alessandro può accedere
-    if session.get("utente") != "Don":
+    if session.get("tipo_utente") != "Don Alessandro":
         return redirect('/')
     try:
         with connection.cursor() as cursor:

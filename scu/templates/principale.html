@@ -110,7 +110,7 @@
 
                 const postData = {
                     id: recordId,
-                    column_name: columnName, // Invia il nome della colonna invece dell'indice
+                    column_name: columnName, // Invia il nome della colonna al backend
                     value: newValue
                 };
 
@@ -235,13 +235,13 @@
                             headers: {
                                 'Content-Type': 'application/json'
                             },
-                            body: JSON.stringify({}) // Il main.py non ha bisogno di body per svuotare
+                            body: JSON.stringify({}) 
                         })
                         .then(response => response.json())
                         .then(data => {
                             if (data.success) {
                                 alert("Registro svuotato con successo!");
-                                window.location.reload(); // Ricarica la pagina per aggiornare la tabella
+                                window.location.reload(); 
                             } else {
                                 alert("Errore durante lo svuotamento del registro: " + data.errore);
                             }
