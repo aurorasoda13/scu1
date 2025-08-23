@@ -41,8 +41,10 @@ def accedi():
                 if result:
                     session["utente"] = nome
                     session["id_utente"] = result[1]
-                    if id == "OLP":
+                    if session.get("id_utente") == "OLP":
                         session["tipo_utente"] = "Don Alessandro"
+                    else:
+                        session["tipo_utente"] = "Utente"
                     return redirect('/principale')
                 else:
                     return render_template("index.html", errore="Credenziali errate")
@@ -64,6 +66,7 @@ def principale():
     try:
         with connection.cursor() as cursor:
             tipo_utente = session.get("tipo_utente")
+            print(f"Tipo utente in sessione: {tipo_utente}")
             
             # --- Logica per utente "Don Alessandro" ---
             if tipo_utente == "Don Alessandro": # Verifica se l'utente è "Don Alessandro"
